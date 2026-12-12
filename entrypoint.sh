@@ -1,13 +1,13 @@
 #!/bin/sh
-# homeline PaaS entry: Mihomo hot-standby pools (JP/KR/US/GB/HK/TW/SG/NL) + Xray VLESS+WS entry.
-# Env: PORT (platform), UUID_JP, UUID_KR, UUID_US, UUID_GB, UUID_HK, UUID_TW, UUID_SG, UUID_NL, WS_PATH (default /homeline)
+# homeline PaaS entry: Mihomo hot-standby pools (JP/KR/US/GB/HK/TW/SG/NL/RU/TH/AU/RO) + Xray VLESS+WS entry.
+# Env: PORT (platform), UUID_JP, UUID_KR, UUID_US, UUID_GB, UUID_HK, UUID_TW, UUID_SG, UUID_NL, UUID_RU, UUID_TH, UUID_AU, UUID_RO, WS_PATH (default /homeline)
 set -e
 cd /app
 mkdir -p logs
 PORT="${PORT:-10000}"
 WS_PATH="${WS_PATH:-/homeline}"
-if [ -z "$UUID_JP" ] || [ -z "$UUID_KR" ] || [ -z "$UUID_US" ] || [ -z "$UUID_GB" ] || [ -z "$UUID_HK" ] || [ -z "$UUID_TW" ] || [ -z "$UUID_SG" ] || [ -z "$UUID_NL" ]; then
-  echo "UUID_JP/UUID_KR/UUID_US/UUID_GB/UUID_HK/UUID_TW/UUID_SG/UUID_NL env vars are required" >&2
+if [ -z "$UUID_JP" ] || [ -z "$UUID_KR" ] || [ -z "$UUID_US" ] || [ -z "$UUID_GB" ] || [ -z "$UUID_HK" ] || [ -z "$UUID_TW" ] || [ -z "$UUID_SG" ] || [ -z "$UUID_NL" ] || [ -z "$UUID_RU" ] || [ -z "$UUID_TH" ] || [ -z "$UUID_AU" ] || [ -z "$UUID_RO" ]; then
+  echo "UUID_JP/UUID_KR/UUID_US/UUID_GB/UUID_HK/UUID_TW/UUID_SG/UUID_NL/UUID_RU/UUID_TH/UUID_AU/UUID_RO env vars are required" >&2
   exit 1
 fi
 cat > xray.json <<EOF
@@ -23,7 +23,11 @@ cat > xray.json <<EOF
       {"id": "$UUID_HK", "email": "hk@homeline"},
       {"id": "$UUID_TW", "email": "tw@homeline"},
       {"id": "$UUID_SG", "email": "sg@homeline"},
-      {"id": "$UUID_NL", "email": "nl@homeline"}
+      {"id": "$UUID_NL", "email": "nl@homeline"},
+      {"id": "$UUID_RU", "email": "ru@homeline"},
+      {"id": "$UUID_TH", "email": "th@homeline"},
+      {"id": "$UUID_AU", "email": "au@homeline"},
+      {"id": "$UUID_RO", "email": "ro@homeline"}
     ], "decryption": "none"},
     "streamSettings": {"network": "ws", "wsSettings": {"path": "$WS_PATH"}}
   }],
@@ -36,6 +40,10 @@ cat > xray.json <<EOF
     {"tag": "tw-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12086}]}},
     {"tag": "sg-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12087}]}},
     {"tag": "nl-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12088}]}},
+    {"tag": "ru-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12089}]}},
+    {"tag": "th-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12090}]}},
+    {"tag": "au-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12091}]}},
+    {"tag": "ro-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12092}]}},
     {"tag": "block", "protocol": "blackhole"}
   ],
   "routing": {"rules": [
@@ -47,6 +55,10 @@ cat > xray.json <<EOF
     {"type": "field", "user": ["tw@homeline"], "outboundTag": "tw-out"},
     {"type": "field", "user": ["sg@homeline"], "outboundTag": "sg-out"},
     {"type": "field", "user": ["nl@homeline"], "outboundTag": "nl-out"},
+    {"type": "field", "user": ["ru@homeline"], "outboundTag": "ru-out"},
+    {"type": "field", "user": ["th@homeline"], "outboundTag": "th-out"},
+    {"type": "field", "user": ["au@homeline"], "outboundTag": "au-out"},
+    {"type": "field", "user": ["ro@homeline"], "outboundTag": "ro-out"},
     {"type": "field", "network": "tcp,udp", "outboundTag": "block"}
   ]}
 }
@@ -98,6 +110,26 @@ listeners:
     type: socks
     listen: 127.0.0.1
     port: 12088
+    proxy: REJECT
+  - name: in-RU
+    type: socks
+    listen: 127.0.0.1
+    port: 12089
+    proxy: REJECT
+  - name: in-TH
+    type: socks
+    listen: 127.0.0.1
+    port: 12090
+    proxy: REJECT
+  - name: in-AU
+    type: socks
+    listen: 127.0.0.1
+    port: 12091
+    proxy: REJECT
+  - name: in-RO
+    type: socks
+    listen: 127.0.0.1
+    port: 12092
     proxy: REJECT
 proxies: []
 rules:
