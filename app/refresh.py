@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# homeline refresh: fetch VPNGate candidates, validate JP/KR residential exits
+# homeline refresh: fetch VPNGate candidates, validate JP/KR/US/GB/HK residential exits
 # through a temporary Mihomo probe instance, regenerate main config, reload.
 import csv, base64, re, os, sys, json, time, socket, subprocess, concurrent.futures, urllib.request
 
@@ -134,7 +134,7 @@ def probe(pool):
 def build_main(kept):
     # kept: {cc: [(candidate, exitinfo), ...]}
     proxies, groups, listeners = [], [], []
-    for cc, socks_port in [('JP', 12081), ('KR', 12082)]:
+    for cc, socks_port in [('JP', 12081), ('KR', 12082), ('US', 12083), ('GB', 12084), ('HK', 12085)]:
         lst = kept.get(cc, [])
         names = []
         for i, (r, info) in enumerate(lst):
@@ -184,7 +184,7 @@ def reload_main():
 def refresh_once():
     fetch_csv()
     pool = []
-    for cc in ['JP', 'KR']:
+    for cc in ['JP', 'KR', 'US', 'GB', 'HK']:
         cands = candidates(cc)
         with concurrent.futures.ThreadPoolExecutor(12) as ex:
             lats = list(ex.map(tcp_latency, cands))
@@ -196,14 +196,14 @@ def refresh_once():
         for r in cands[:14]:
             pool.append((cc, r))
     results = probe(pool)
-    kept = {'JP': [], 'KR': []}
+    kept = {'JP': [], 'KR': [], 'US': [], 'GB': [], 'HK': []}
     for cc, r in pool:
         info = results.get((cc, r['#HostName']))
         if info and len(kept[cc]) < int(os.environ.get('POOL_SIZE','4')):
             kept[cc].append((r, info))
-    log('kept JP=%d KR=%d' % (len(kept['JP']), len(kept['KR'])))
-    if not kept['JP'] and not kept['KR'] and os.path.exists('config.yaml'):
-        log('both empty, keeping previous config')
+    log('kept ' + ' '.join('%s=%d' % (c, len(kept[c])) for c in ['JP', 'KR', 'US', 'GB', 'HK']))
+    if not any(kept.values()) and os.path.exists('config.yaml'):
+        log('all empty, keeping previous config')
         return kept
     yaml = build_main(kept)
     open('config.yaml.new', 'w').write(yaml)
@@ -213,8 +213,8 @@ def refresh_once():
         return kept
     os.rename('config.yaml.new', 'config.yaml')
     state = {'updated_at': time.strftime('%Y-%m-%d %H:%M:%S %z'),
-             'counts': {'JP': len(kept['JP']), 'KR': len(kept['KR'])}}
-    for cc in ['JP', 'KR']:
+             'counts': {c: len(kept[c]) for c in ['JP', 'KR', 'US', 'GB', 'HK']}}
+    for cc in ['JP', 'KR', 'US', 'GB', 'HK']:
         state[cc] = [{'host': r['#HostName'], 'server_ip': r['IP'], 'lat_ms': round(r['_lat']),
                       'exit': info} for r, info in kept[cc]]
     json.dump(state, open('state.json', 'w'), indent=1, ensure_ascii=False)
@@ -234,7 +234,7 @@ if __name__ == '__main__':
         while True:
             try:
                 kept = refresh_once()
-                interval = 900 if (len(kept['JP']) >= 2 and len(kept['KR']) >= 2) else 180
+                interval = 900 if all(len(kept[c]) >= 2 for c in kept) else 180
             except Exception as e:
                 log('refresh error: %r' % e)
                 interval = 180
