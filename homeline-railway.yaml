@@ -1,0 +1,78 @@
+# homeline Railway 五国节点 - Clash 配置
+# 直接把这个文件链接导入 Clash 即可
+# https://raw.githubusercontent.com/leisean-code/homeline-paas/main/homeline-railway.yaml
+
+proxies:
+  - name: "🇯🇵 日本家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: a18aa9fe-9a1e-4b30-bffa-354c56a8ed1c
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇰🇷 韩国家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 04408d29-9132-4772-ae5f-4b62427d7976
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇺🇸 美国家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: a69ecde2-5b0c-4993-b5de-4df7bc5ae1fb
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇬🇧 英国家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 11da7e71-f172-415c-9358-a87747f93b23
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇭🇰 香港家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 9b08fb12-fb3a-4cfc-95b1-bbbecad9f642
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+
+proxy-groups:
+  - name: "🏠 homeline"
+    type: select
+    proxies:
+      - "🇯🇵 日本家宽"
+      - "🇰🇷 韩国家宽"
+      - "🇺🇸 美国家宽"
+      - "🇬🇧 英国家宽"
+      - "🇭🇰 香港家宽"
+
+rules:
+  - MATCH,🏠 homeline
