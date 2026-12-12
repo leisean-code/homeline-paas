@@ -1,4 +1,4 @@
-# homeline Railway 八国节点 - Clash 配置
+# homeline Railway 十二国节点 - Clash 配置
 # 直接把这个文件链接导入 Clash 即可
 # https://raw.githubusercontent.com/leisean-code/homeline-paas/main/homeline-railway.yaml
 
@@ -99,6 +99,54 @@ proxies:
       path: /homeline
       headers:
         Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇷🇺 俄罗斯家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: b734181d-8cd5-47d3-9881-a843b0db9aab
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇹🇭 泰国家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: a330bbd5-7e9e-42e1-acb8-5ddb4097ce6f
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇦🇺 澳大利亚家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 541fa545-b6b4-4868-bfbf-f761b253387a
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇷🇴 罗马尼亚家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 7d9419e7-0f71-4402-8160-fbaaec1ae4b0
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
 
 proxy-groups:
   - name: "🏠 homeline"
@@ -112,11 +160,12 @@ proxy-groups:
       - "🇹🇼 台湾家宽"
       - "🇸🇬 新加坡家宽"
       - "🇳🇱 荷兰家宽"
+      - "🇷🇺 俄罗斯家宽"
+      - "🇹🇭 泰国家宽"
+      - "🇦🇺 澳大利亚家宽"
+      - "🇷🇴 罗马尼亚家宽"
   - name: "⚡ 自动选择"
     type: url-test
-    url: https://www.google.com/generate_204
-    interval: 300
-    tolerance: 50
     proxies:
       - "🇯🇵 日本家宽"
       - "🇰🇷 韩国家宽"
@@ -126,6 +175,13 @@ proxy-groups:
       - "🇹🇼 台湾家宽"
       - "🇸🇬 新加坡家宽"
       - "🇳🇱 荷兰家宽"
+      - "🇷🇺 俄罗斯家宽"
+      - "🇹🇭 泰国家宽"
+      - "🇦🇺 澳大利亚家宽"
+      - "🇷🇴 罗马尼亚家宽"
+    url: https://www.google.com/generate_204
+    interval: 300
+    tolerance: 50
 
 rules:
-  - MATCH,DIRECT
+  - MATCH,🏠 homeline
