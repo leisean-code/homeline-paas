@@ -1,4 +1,4 @@
-# homeline Railway 五国节点 - Clash 配置
+# homeline Railway 八国节点 - Clash 配置
 # 直接把这个文件链接导入 Clash 即可
 # https://raw.githubusercontent.com/leisean-code/homeline-paas/main/homeline-railway.yaml
 
@@ -63,6 +63,42 @@ proxies:
       path: /homeline
       headers:
         Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇹🇼 台湾家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 17cdfe45-90f0-455f-81aa-8bb42a68da29
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇸🇬 新加坡家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 11eea304-9c41-4921-9230-819bfa84e22b
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "🇳🇱 荷兰家宽"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 99da4153-6c41-4a33-9324-ff2c4c6288a6
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
 
 proxy-groups:
   - name: "🏠 homeline"
@@ -73,11 +109,23 @@ proxy-groups:
       - "🇺🇸 美国家宽"
       - "🇬🇧 英国家宽"
       - "🇭🇰 香港家宽"
+      - "🇹🇼 台湾家宽"
+      - "🇸🇬 新加坡家宽"
+      - "🇳🇱 荷兰家宽"
+  - name: "⚡ 自动选择"
+    type: url-test
+    url: https://www.google.com/generate_204
+    interval: 300
+    tolerance: 50
+    proxies:
+      - "🇯🇵 日本家宽"
+      - "🇰🇷 韩国家宽"
+      - "🇺🇸 美国家宽"
+      - "🇬🇧 英国家宽"
+      - "🇭🇰 香港家宽"
+      - "🇹🇼 台湾家宽"
+      - "🇸🇬 新加坡家宽"
+      - "🇳🇱 荷兰家宽"
 
 rules:
-  # 国内流量直连，不走代理
-  - GEOSITE,CN,DIRECT
-  - GEOIP,CN,DIRECT,no-resolve
-  - GEOIP,PRIVATE,DIRECT
-  # 其余流量走 homeline 代理
-  - MATCH,🏠 homeline
+  - MATCH,DIRECT
