@@ -1,13 +1,13 @@
 #!/bin/sh
-# homeline PaaS entry: Mihomo hot-standby pools (JP/KR) + Xray VLESS+WS entry.
-# Env: PORT (platform), UUID_JP, UUID_KR, WS_PATH (default /homeline)
+# homeline PaaS entry: Mihomo hot-standby pools (JP/KR/US/GB/HK/TW/SG/NL) + Xray VLESS+WS entry.
+# Env: PORT (platform), UUID_JP, UUID_KR, UUID_US, UUID_GB, UUID_HK, UUID_TW, UUID_SG, UUID_NL, WS_PATH (default /homeline)
 set -e
 cd /app
 mkdir -p logs
 PORT="${PORT:-10000}"
 WS_PATH="${WS_PATH:-/homeline}"
-if [ -z "$UUID_JP" ] || [ -z "$UUID_KR" ] || [ -z "$UUID_US" ] || [ -z "$UUID_GB" ] || [ -z "$UUID_HK" ]; then
-  echo "UUID_JP/UUID_KR/UUID_US/UUID_GB/UUID_HK env vars are required" >&2
+if [ -z "$UUID_JP" ] || [ -z "$UUID_KR" ] || [ -z "$UUID_US" ] || [ -z "$UUID_GB" ] || [ -z "$UUID_HK" ] || [ -z "$UUID_TW" ] || [ -z "$UUID_SG" ] || [ -z "$UUID_NL" ]; then
+  echo "UUID_JP/UUID_KR/UUID_US/UUID_GB/UUID_HK/UUID_TW/UUID_SG/UUID_NL env vars are required" >&2
   exit 1
 fi
 cat > xray.json <<EOF
@@ -20,7 +20,10 @@ cat > xray.json <<EOF
       {"id": "$UUID_KR", "email": "kr@homeline"},
       {"id": "$UUID_US", "email": "us@homeline"},
       {"id": "$UUID_GB", "email": "gb@homeline"},
-      {"id": "$UUID_HK", "email": "hk@homeline"}
+      {"id": "$UUID_HK", "email": "hk@homeline"},
+      {"id": "$UUID_TW", "email": "tw@homeline"},
+      {"id": "$UUID_SG", "email": "sg@homeline"},
+      {"id": "$UUID_NL", "email": "nl@homeline"}
     ], "decryption": "none"},
     "streamSettings": {"network": "ws", "wsSettings": {"path": "$WS_PATH"}}
   }],
@@ -30,6 +33,9 @@ cat > xray.json <<EOF
     {"tag": "us-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12083}]}},
     {"tag": "gb-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12084}]}},
     {"tag": "hk-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12085}]}},
+    {"tag": "tw-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12086}]}},
+    {"tag": "sg-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12087}]}},
+    {"tag": "nl-out", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": 12088}]}},
     {"tag": "block", "protocol": "blackhole"}
   ],
   "routing": {"rules": [
@@ -38,12 +44,13 @@ cat > xray.json <<EOF
     {"type": "field", "user": ["us@homeline"], "outboundTag": "us-out"},
     {"type": "field", "user": ["gb@homeline"], "outboundTag": "gb-out"},
     {"type": "field", "user": ["hk@homeline"], "outboundTag": "hk-out"},
+    {"type": "field", "user": ["tw@homeline"], "outboundTag": "tw-out"},
+    {"type": "field", "user": ["sg@homeline"], "outboundTag": "sg-out"},
+    {"type": "field", "user": ["nl@homeline"], "outboundTag": "nl-out"},
     {"type": "field", "network": "tcp,udp", "outboundTag": "block"}
   ]}
 }
 EOF
-# first refresh builds config.yaml (probe validates exits); run in background
-# so the entry port opens immediately, pools fill in within a minute or two.
 if [ ! -f config.yaml ]; then
   cat > config.yaml <<'YAML'
 allow-lan: false
@@ -76,6 +83,21 @@ listeners:
     type: socks
     listen: 127.0.0.1
     port: 12085
+    proxy: REJECT
+  - name: in-TW
+    type: socks
+    listen: 127.0.0.1
+    port: 12086
+    proxy: REJECT
+  - name: in-SG
+    type: socks
+    listen: 127.0.0.1
+    port: 12087
+    proxy: REJECT
+  - name: in-NL
+    type: socks
+    listen: 127.0.0.1
+    port: 12088
     proxy: REJECT
 proxies: []
 rules:
