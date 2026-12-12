@@ -75,4 +75,9 @@ proxy-groups:
       - "🇭🇰 香港家宽"
 
 rules:
+  # 国内流量直连，不走代理
+  - GEOSITE,CN,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - GEOIP,PRIVATE,DIRECT
+  # 其余流量走 homeline 代理
   - MATCH,🏠 homeline
