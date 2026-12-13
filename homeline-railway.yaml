@@ -147,6 +147,150 @@ proxies:
       path: /homeline
       headers:
         Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇯🇵 日本钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 35e9ba1d-a581-454f-9483-852cf6ad21d6
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇰🇷 韩国钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 98c4207d-6a7e-40c6-848f-6973eabd2680
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇺🇸 美国钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 1270b10e-9d5c-465d-a92a-4a338f1498cb
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇬🇧 英国钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 03506869-76a5-4419-8f61-a5f7ce5176c6
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇭🇰 香港钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 4f63f6b8-0434-4cd6-899a-d2131f2b9e2d
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇹🇼 台湾钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 46bd85a9-f010-47f4-aac7-366175ba0533
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇸🇬 新加坡钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: c198500c-976f-4c1f-b0cb-34925d7a0fd0
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇳🇱 荷兰钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 33752bf3-dce2-4649-9a9a-68325df96700
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇷🇺 俄罗斯钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 1e930ae7-5729-47ef-9b5b-194accd012de
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇹🇭 泰国钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: 92136bc1-2855-4273-b3f8-9b40f74b1921
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇦🇺 澳大利亚钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: dc6c7dbf-3b5b-42c4-b32e-9f016f92a3fb
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
+  - name: "📌 🇷🇴 罗马尼亚钉死"
+    type: vless
+    server: homeline-production-b6c0d121.up.railway.app
+    port: 443
+    uuid: ef65f141-e444-48a7-bb1b-756324b94636
+    tls: true
+    servername: homeline-production-b6c0d121.up.railway.app
+    network: ws
+    ws-opts:
+      path: /homeline
+      headers:
+        Host: homeline-production-b6c0d121.up.railway.app
 
 proxy-groups:
   - name: "🏠 homeline"
@@ -164,24 +308,26 @@ proxy-groups:
       - "🇹🇭 泰国家宽"
       - "🇦🇺 澳大利亚家宽"
       - "🇷🇴 罗马尼亚家宽"
-  - name: "⚡ 自动选择"
-    type: url-test
+  - name: "📌 钉死入口"
+    type: select
     proxies:
-      - "🇯🇵 日本家宽"
-      - "🇰🇷 韩国家宽"
-      - "🇺🇸 美国家宽"
-      - "🇬🇧 英国家宽"
-      - "🇭🇰 香港家宽"
-      - "🇹🇼 台湾家宽"
-      - "🇸🇬 新加坡家宽"
-      - "🇳🇱 荷兰家宽"
-      - "🇷🇺 俄罗斯家宽"
-      - "🇹🇭 泰国家宽"
-      - "🇦🇺 澳大利亚家宽"
-      - "🇷🇴 罗马尼亚家宽"
-    url: https://www.google.com/generate_204
-    interval: 300
-    tolerance: 50
+      - "📌 🇯🇵 日本钉死"
+      - "📌 🇰🇷 韩国钉死"
+      - "📌 🇺🇸 美国钉死"
+      - "📌 🇬🇧 英国钉死"
+      - "📌 🇭🇰 香港钉死"
+      - "📌 🇹🇼 台湾钉死"
+      - "📌 🇸🇬 新加坡钉死"
+      - "📌 🇳🇱 荷兰钉死"
+      - "📌 🇷🇺 俄罗斯钉死"
+      - "📌 🇹🇭 泰国钉死"
+      - "📌 🇦🇺 澳大利亚钉死"
+      - "📌 🇷🇴 罗马尼亚钉死"
 
 rules:
+  # 国内流量直连，不走代理
+  - GEOSITE,CN,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - GEOIP,PRIVATE,DIRECT
+  # 其余流量走 homeline 代理
   - MATCH,🏠 homeline
