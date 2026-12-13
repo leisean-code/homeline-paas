@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 # homeline refresh: fetch VPNGate candidates, validate JP/KR/US/GB/HK/TW/SG/NL/RU/TH/AU/RO residential exits
 # through a temporary Mihomo probe instance, regenerate main config, reload.
-import csv, base64, re, os, sys, json, time, socket, subprocess, concurrent.futures, urllib.request
+# v2: pinned entry per country (fail-closed, switches only when the pinned
+# node dies/is delisted), pool aging by alive_count, proxy-aware ranking,
+# node-own data-ciphers (a GCM-first list blackholes CBC nodes).
+import csv, base64, re, os, sys, json, time, socket, subprocess, concurrent.futures, urllib.request, hashlib
 
 BASE = os.environ.get('HOMELINE_BASE','/app')
 os.chdir(BASE)
+
+COUNTRIES = ['JP', 'KR', 'US', 'GB', 'HK', 'TW', 'SG', 'NL', 'RU', 'TH', 'AU', 'RO']
+SOCKS_PORTS = {cc: 12081 + i for i, cc in enumerate(COUNTRIES)}
+PIN_PORTS = {cc: 12181 + i for i, cc in enumerate(COUNTRIES)}
+POOL_SIZE = int(os.environ.get('POOL_SIZE', '4'))
 
 def log(msg):
     line = time.strftime('%Y-%m-%d %H:%M:%S') + ' ' + msg
@@ -67,16 +75,30 @@ def block(cfg, tag):
 def ind(s):
     return '\n'.join('      ' + l for l in s.splitlines())
 
+def node_name(cc, r):
+    # stable across refreshes: hash of IP + hostname, so a pinned entry
+    # keeps pointing at the same host even when pool order changes.
+    h = hashlib.sha1(('%s|%s' % (r['IP'], r['#HostName'])).encode()).hexdigest()[:6]
+    return '%s-%s' % (cc, h)
+
+def _field(cfg, key, default):
+    m = re.search(r'^%s (\S+)' % key, cfg, re.M)
+    return m.group(1) if m else default
+
 def proxy_yaml(name, r):
     cfg = r['_cfg']
-    cipher = re.search(r'^cipher (\S+)', cfg, re.M).group(1)
-    auth = re.search(r'^auth (\S+)', cfg, re.M).group(1)
+    cipher = _field(cfg, 'cipher', 'AES-256-CBC')
+    auth = _field(cfg, 'auth', 'SHA1')
+    # Only the node's own declared cipher: listing GCM ahead of a CBC
+    # node's cipher handshakes fine but blackholes all data traffic.
     return """  - name: %s
     type: openvpn
     server: %s
     port: %d
     proto: tcp
     cipher: %s
+    data-ciphers: [%s]
+    data-ciphers-fallback: %s
     auth: %s
     username: vpn
     password: vpn
@@ -88,10 +110,11 @@ def proxy_yaml(name, r):
     cert: |
 %s
     key: |
-%s""" % (name, r['_remote'][0], r['_remote'][1], cipher, auth,
+%s""" % (name, r['_remote'][0], r['_remote'][1], cipher, cipher, cipher, auth,
            ind(block(cfg, 'ca')), ind(block(cfg, 'cert')), ind(block(cfg, 'key')))
 
 def probe(pool):
+    # pool: list of (cc, candidate) already latency-sorted; returns {(cc,host): exitinfo}
     proxies, listeners, meta = [], [], []
     port = 13100
     for cc, r in pool:
@@ -109,7 +132,7 @@ def probe(pool):
     def check(item):
         cc, r, p = item
         rc, out, err = run(['curl', '-m', '35', '-s', '--socks5-hostname', '127.0.0.1:%d' % p,
-                            'http://ip-api.com/json/?fields=query,countryCode,city,isp,as,hosting'], 40)
+                            'http://ip-api.com/json/?fields=query,countryCode,city,isp,as,hosting,proxy'], 40)
         try:
             info = json.loads(out)
         except Exception:
@@ -130,13 +153,15 @@ def probe(pool):
         except Exception: proc.kill()
     return results
 
-def build_main(kept):
+def build_main(kept, pins):
+    # kept: {cc: [(candidate, exitinfo), ...]}; pins: {cc: pin-dict or None}
     proxies, groups, listeners = [], [], []
-    for cc, socks_port in [('JP', 12081), ('KR', 12082), ('US', 12083), ('GB', 12084), ('HK', 12085), ('TW', 12086), ('SG', 12087), ('NL', 12088), ('RU', 12089), ('TH', 12090), ('AU', 12091), ('RO', 12092)]:
+    for cc in COUNTRIES:
+        socks_port = SOCKS_PORTS[cc]
         lst = kept.get(cc, [])
         names = []
-        for i, (r, info) in enumerate(lst):
-            name = '%s-%d' % (cc, i + 1)
+        for r, info in lst:
+            name = node_name(cc, r)
             names.append(name)
             proxies.append(proxy_yaml(name, r))
         if len(names) >= 2:
@@ -160,6 +185,18 @@ def build_main(kept):
     lazy: false
     expected-status: 204""" % (cc, ', '.join(fb)))
         listeners.append("  - name: in-%s\n    type: socks\n    listen: 127.0.0.1\n    port: %d\n    proxy: %s" % (cc, socks_port, cc))
+        # pinned entry: fail-closed, single node only, never jumps IP.
+        pin = pins.get(cc)
+        pin_name = pin['name'] if pin else None
+        pin_members = [pin_name, 'REJECT'] if pin_name else ['REJECT']
+        groups.append("""  - name: %s-pin
+    type: fallback
+    proxies: [%s]
+    url: https://www.google.com/generate_204
+    interval: 8
+    lazy: false
+    expected-status: 204""" % (cc, ', '.join(pin_members)))
+        listeners.append("  - name: in-%s-pin\n    type: socks\n    listen: 127.0.0.1\n    port: %d\n    proxy: %s-pin" % (cc, PIN_PORTS[cc], cc))
     yaml = ("allow-lan: false\nbind-address: 127.0.0.1\nmode: rule\nlog-level: warning\n"
             "external-controller: 127.0.0.1:19090\nlisteners:\n" + "\n".join(listeners) +
             "\nproxies:\n" + ("\n".join(proxies) if proxies else "  []") +
@@ -179,11 +216,28 @@ def reload_main():
         log('mihomo reload via controller failed: %s (service restart will pick it up)' % e)
         return False
 
+def load_json(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+def save_json(path, obj):
+    tmp = '%s.tmp.%d' % (path, os.getpid())
+    with open(tmp, 'w') as f:
+        json.dump(obj, f, indent=1, ensure_ascii=False)
+    os.replace(tmp, path)
+
 def refresh_once():
     fetch_csv()
+    pool_state = load_json('pool-state.json', {})
+    pins = load_json('pins.json', {})
     pool = []
-    for cc in ['JP', 'KR', 'US', 'GB', 'HK', 'TW', 'SG', 'NL', 'RU', 'TH', 'AU', 'RO']:
+    cand_by_cc = {}
+    for cc in COUNTRIES:
         cands = candidates(cc)
+        cand_by_cc[cc] = cands
         with concurrent.futures.ThreadPoolExecutor(12) as ex:
             lats = list(ex.map(tcp_latency, cands))
         for r, lat in zip(cands, lats):
@@ -194,33 +248,86 @@ def refresh_once():
         for r in cands[:14]:
             pool.append((cc, r))
     results = probe(pool)
-    kept = {'JP': [], 'KR': [], 'US': [], 'GB': [], 'HK': [], 'TW': [], 'SG': [], 'NL': [], 'RU': [], 'TH': [], 'AU': [], 'RO': []}
-    for cc, r in pool:
-        info = results.get((cc, r['#HostName']))
-        if info and len(kept[cc]) < int(os.environ.get('POOL_SIZE','4')):
-            kept[cc].append((r, info))
-    log('kept ' + ' '.join('%s=%d' % (c, len(kept[c])) for c in ['JP', 'KR', 'US', 'GB', 'HK', 'TW', 'SG', 'NL', 'RU', 'TH', 'AU', 'RO']))
+    now = time.time()
+    kept = {cc: [] for cc in COUNTRIES}
+    for cc in COUNTRIES:
+        admitted = []
+        for r in cand_by_cc[cc]:
+            info = results.get((cc, r['#HostName']))
+            if not info:
+                continue
+            ent = pool_state.setdefault(r['IP'], {'hostname': r['#HostName'], 'country': cc,
+                                                  'first_seen': now, 'last_alive': None, 'alive_count': 0})
+            ent['hostname'] = r['#HostName']
+            ent['country'] = cc
+            ent['last_alive'] = now
+            ent['alive_count'] = int(ent.get('alive_count', 0)) + 1
+            admitted.append((r, info, ent['alive_count']))
+        # rank: proxy=false first, then most-grown (alive_count), then latency
+        admitted.sort(key=lambda t: (0 if t[1].get('proxy') is False else 1,
+                                     -t[2], t[0]['_lat']))
+        kept[cc] = [(r, info) for r, info, _ in admitted[:POOL_SIZE]]
+        # --- pinned entry: switch ONLY when dead or delisted ---
+        cur = pins.get(cc)
+        kept_ips = {r['IP'] for r, _ in kept[cc]}
+        admitted_by_ip = {r['IP']: (r, info) for r, info, _ in admitted}
+        if cur and cur.get('ip') in admitted_by_ip:
+            if cur['ip'] not in kept_ips:
+                # guaranteed slot: pin stays in the pool even if rank drops
+                kept[cc].append(admitted_by_ip[cur['ip']])
+                log('pinned kept [%s]: %s (%s, alive_count=%d)'
+                    % (cc, cur['ip'], cur.get('hostname', ''),
+                       int(pool_state.get(cur['ip'], {}).get('alive_count', 0))))
+        else:
+            reason = 'initial'
+            if cur:
+                reason = 'delisted' if cur.get('ip') not in {r['IP'] for r in cand_by_cc[cc]} else 'probe-failed'
+            if admitted:
+                r, info = admitted[0][0], admitted[0][1]
+                new_pin = {'ip': r['IP'], 'hostname': r['#HostName'],
+                           'name': node_name(cc, r), 'since': time.strftime('%Y-%m-%d %H:%M:%S')}
+                pins[cc] = new_pin
+                if new_pin['ip'] not in kept_ips:
+                    kept[cc].append((r, info))
+                log('PINNED SWITCH [%s]: %s -> %s, reason: %s'
+                    % (cc, cur.get('ip', 'none') if cur else 'none', r['IP'], reason))
+            else:
+                if cur:
+                    log('PINNED SWITCH [%s]: %s -> none, reason: no admitted nodes' % (cc, cur.get('ip')))
+                    pins.pop(cc, None)
+    log('kept ' + ' '.join('%s=%d' % (c, len(kept[c])) for c in COUNTRIES))
+    log('pins ' + ' '.join('%s=%s' % (c, (pins[c]['ip'] if c in pins else '-')) for c in COUNTRIES))
     if not any(kept.values()) and os.path.exists('config.yaml'):
         log('all empty, keeping previous config')
+        save_json('pool-state.json', pool_state)
+        save_json('pins.json', pins)
         return kept
-    yaml = build_main(kept)
+    yaml = build_main(kept, pins)
     open('config.yaml.new', 'w').write(yaml)
     rc, out, err = run(['./bin/mihomo.bin', '-t', '-d', '.', '-f', 'config.yaml.new'], 30)
     if rc != 0:
         log('config test failed: %s %s' % (out[-300:], err[-300:]))
+        save_json('pool-state.json', pool_state)
+        save_json('pins.json', pins)
         return kept
     os.rename('config.yaml.new', 'config.yaml')
     state = {'updated_at': time.strftime('%Y-%m-%d %H:%M:%S %z'),
-             'counts': {c: len(kept[c]) for c in ['JP', 'KR', 'US', 'GB', 'HK', 'TW', 'SG', 'NL', 'RU', 'TH', 'AU', 'RO']}}
-    for cc in ['JP', 'KR', 'US', 'GB', 'HK', 'TW', 'SG', 'NL', 'RU', 'TH', 'AU', 'RO']:
+             'counts': {c: len(kept[c]) for c in COUNTRIES},
+             'pins': {c: pins[c] for c in COUNTRIES if c in pins}}
+    for cc in COUNTRIES:
         state[cc] = [{'host': r['#HostName'], 'server_ip': r['IP'], 'lat_ms': round(r['_lat']),
+                      'alive_count': int(pool_state.get(r['IP'], {}).get('alive_count', 0)),
+                      'proxy': info.get('proxy'),
                       'exit': info} for r, info in kept[cc]]
     json.dump(state, open('state.json', 'w'), indent=1, ensure_ascii=False)
+    save_json('pool-state.json', pool_state)
+    save_json('pins.json', pins)
     reload_main()
     return kept
 
 if __name__ == '__main__':
     if '--loop' in sys.argv:
+        # if state is fresh, wait first
         try:
             age = time.time() - os.path.getmtime('state.json')
         except Exception:
